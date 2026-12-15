@@ -1,5 +1,8 @@
+import tempfile
 import unittest
-from analyze import load, summarize
+from pathlib import Path
+
+from analyze import DATA, load, summarize
 
 
 class BenchTests(unittest.TestCase):
@@ -21,3 +24,15 @@ class BenchTests(unittest.TestCase):
         rows[1]["cached_tokens"] = "1"
         with self.assertRaises(ValueError):
             summarize(rows, ("baseline",))
+
+    def test_duplicate_run_request_pair(self):
+        lines = DATA.read_text(encoding="utf8").splitlines()
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "duplicate.csv"
+            path.write_text("\n".join(lines + [lines[1]]) + "\n", encoding="utf8")
+            with self.assertRaises(ValueError):
+                load(path)
+
+    def test_unknown_run_is_incomplete(self):
+        with self.assertRaises(ValueError):
+            summarize(load(), ("missing",))
