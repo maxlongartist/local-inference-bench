@@ -33,6 +33,14 @@ class BenchTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load(path)
 
+    def test_non_finite_timing_rejected(self):
+        for column in ("decode_tok_s", "elapsed_s"):
+            for value in ("nan", "inf", "-1"):
+                rows = load()
+                next(row for row in rows if row["request"] == "one")[column] = value
+                with self.assertRaises(ValueError):
+                    summarize(rows, ("baseline",))
+
     def test_unknown_run_is_incomplete(self):
         with self.assertRaises(ValueError):
             summarize(load(), ("missing",))

@@ -1,5 +1,6 @@
 """Compare matched request types and preserve separate run summaries."""
 import csv
+import math
 from pathlib import Path
 from statistics import median
 
@@ -23,8 +24,11 @@ def summarize(rows, runs):
     if any(tuple(int(r[k]) for k in ("prompt_tokens", "cached_tokens", "output_tokens"))
            != (588, 0, 128) for r in selected):
         raise ValueError("Unmatched token counts")
-    return (len(selected), median(float(r["decode_tok_s"]) for r in selected),
-            median(float(r["elapsed_s"]) for r in selected))
+    decode = [float(r["decode_tok_s"]) for r in selected]
+    elapsed = [float(r["elapsed_s"]) for r in selected]
+    if not all(math.isfinite(v) and v > 0 for v in decode + elapsed):
+        raise ValueError("Non-finite or non-positive timing")
+    return len(selected), median(decode), median(elapsed)
 
 
 if __name__ == "__main__":
