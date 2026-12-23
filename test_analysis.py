@@ -44,3 +44,20 @@ class BenchTests(unittest.TestCase):
     def test_unknown_run_is_incomplete(self):
         with self.assertRaises(ValueError):
             summarize(load(), ("missing",))
+
+    def test_summarize_rejects_duplicate_pairs(self):
+        rows = load()
+        rows.append(dict(rows[0]))
+        with self.assertRaises(ValueError):
+            summarize(rows, ("baseline",))
+
+    def test_load_reports_missing_columns_and_fields(self):
+        header = "run,request,prompt_tokens,cached_tokens,output_tokens,decode_tok_s,elapsed_s"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "broken.csv"
+            path.write_text("run,request\nbaseline,one\n", encoding="utf8")
+            with self.assertRaises(ValueError):
+                load(path)
+            path.write_text(header + "\nbaseline,one,588,0,128,70,2.4\nbaseline,two,,0,128,70,2.4\n", encoding="utf8")
+            with self.assertRaises(ValueError):
+                load(path)

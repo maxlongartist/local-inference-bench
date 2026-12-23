@@ -6,17 +6,29 @@ from statistics import median
 
 DATA = Path(__file__).with_name("measurements.csv")
 SHORT = {"one", "two", "three"}
+REQUIRED = ("run", "request", "prompt_tokens", "cached_tokens", "output_tokens",
+            "decode_tok_s", "elapsed_s")
 
 
 def load(path=DATA):
     with path.open(newline="", encoding="utf8") as stream:
-        rows = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        missing_columns = [k for k in REQUIRED if k not in (reader.fieldnames or [])]
+        if missing_columns:
+            raise ValueError("Missing columns: " + ", ".join(missing_columns))
+        rows = list(reader)
+    for row in rows:
+        missing = [k for k in REQUIRED if row.get(k) in (None, "")]
+        if missing:
+            raise ValueError("Missing fields: " + ", ".join(missing))
     if len({(r["run"], r["request"]) for r in rows}) != len(rows):
         raise ValueError("Duplicate run/request pair")
     return rows
 
 
 def summarize(rows, runs):
+    if len({(r["run"], r["request"]) for r in rows}) != len(rows):
+        raise ValueError("Duplicate run/request pair")
     selected = [r for r in rows if r["run"] in runs and r["request"] in SHORT]
     for run in runs:
         if {r["request"] for r in selected if r["run"] == run} != SHORT:
