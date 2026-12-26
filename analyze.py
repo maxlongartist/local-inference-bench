@@ -21,6 +21,19 @@ def load(path=DATA):
         missing = [k for k in REQUIRED if row.get(k) in (None, "")]
         if missing:
             raise ValueError("Missing fields: " + ", ".join(missing))
+        try:
+            tokens = [int(row[k]) for k in ("prompt_tokens", "cached_tokens", "output_tokens")]
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Invalid token count") from exc
+        if any(value < 0 for value in tokens):
+            raise ValueError("Invalid token count")
+        for field in ("decode_tok_s", "elapsed_s"):
+            try:
+                value = float(row[field])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid {field}") from exc
+            if not math.isfinite(value) or value <= 0:
+                raise ValueError("Non-finite or non-positive timing")
     if len({(r["run"], r["request"]) for r in rows}) != len(rows):
         raise ValueError("Duplicate run/request pair")
     return rows

@@ -61,3 +61,20 @@ class BenchTests(unittest.TestCase):
             path.write_text(header + "\nbaseline,one,588,0,128,70,2.4\nbaseline,two,,0,128,70,2.4\n", encoding="utf8")
             with self.assertRaises(ValueError):
                 load(path)
+
+    def test_load_rejects_invalid_values_in_any_row(self):
+        header = "run,request,prompt_tokens,cached_tokens,output_tokens,decode_tok_s,elapsed_s"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.csv"
+            path.write_text(header + "\nbaseline,one,588,0,128,70,2.4\n", encoding="utf8")
+            self.assertEqual(len(load(path)), 1)
+            for bad in (
+                "baseline,other,-1,0,128,70,2.4",
+                "baseline,other,588,0,abc,70,2.4",
+                "baseline,other,588,0,128,nan,2.4",
+                "baseline,other,588,0,128,70,0",
+                "baseline,other,588,0,128,70,inf",
+            ):
+                path.write_text(header + "\n" + bad + "\n", encoding="utf8")
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    load(path)
