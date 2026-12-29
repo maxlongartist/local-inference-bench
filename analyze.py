@@ -40,6 +40,8 @@ def load(path=DATA):
 
 
 def summarize(rows, runs):
+    if not runs:
+        raise ValueError("At least one run is required")
     if len({(r["run"], r["request"]) for r in rows}) != len(rows):
         raise ValueError("Duplicate run/request pair")
     selected = [r for r in rows if r["run"] in runs and r["request"] in SHORT]

@@ -45,6 +45,10 @@ class BenchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             summarize(load(), ("missing",))
 
+    def test_empty_run_selection_is_rejected(self):
+        with self.assertRaises(ValueError):
+            summarize(load(), ())
+
     def test_summarize_rejects_duplicate_pairs(self):
         rows = load()
         rows.append(dict(rows[0]))
