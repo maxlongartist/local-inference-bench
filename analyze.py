@@ -34,6 +34,15 @@ def load(path=DATA):
                 raise ValueError(f"Invalid {field}") from exc
             if not math.isfinite(value) or value <= 0:
                 raise ValueError("Non-finite or non-positive timing")
+        for field, allow_zero in (("prefill_tok_s", False), ("free_vram_after_mib", True)):
+            if field not in row or row[field] in (None, ""):
+                continue
+            try:
+                value = float(row[field])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid {field}") from exc
+            if not math.isfinite(value) or value < 0 or (not allow_zero and value == 0):
+                raise ValueError(f"Invalid {field}")
     if len({(r["run"], r["request"]) for r in rows}) != len(rows):
         raise ValueError("Duplicate run/request pair")
     return rows

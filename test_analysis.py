@@ -82,3 +82,36 @@ class BenchTests(unittest.TestCase):
                 path.write_text(header + "\n" + bad + "\n", encoding="utf8")
                 with self.subTest(bad=bad), self.assertRaises(ValueError):
                     load(path)
+
+    def test_load_validates_optional_numeric_columns(self):
+        header = (
+            "run,request,prompt_tokens,cached_tokens,output_tokens,"
+            "decode_tok_s,elapsed_s,prefill_tok_s,free_vram_after_mib"
+        )
+        good = "baseline,one,588,0,128,70,2.4,1000,966"
+        empty = "baseline,one,588,0,128,70,2.4,,"
+        zero_vram = "baseline,one,588,0,128,70,2.4,1000,0"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "optional.csv"
+            for row in (good, empty, zero_vram):
+                path.write_text(header + "\n" + row + "\n", encoding="utf8")
+                self.assertEqual(len(load(path)), 1)
+            for field, bad in (
+                ("prefill_tok_s", "nan"),
+                ("prefill_tok_s", "inf"),
+                ("prefill_tok_s", "0"),
+                ("prefill_tok_s", "-1"),
+                ("prefill_tok_s", "abc"),
+                ("free_vram_after_mib", "nan"),
+                ("free_vram_after_mib", "-1"),
+                ("free_vram_after_mib", "abc"),
+            ):
+                values = {"prefill_tok_s": "1000", "free_vram_after_mib": "966"}
+                values[field] = bad
+                row = (
+                    "baseline,one,588,0,128,70,2.4,"
+                    + values["prefill_tok_s"] + "," + values["free_vram_after_mib"]
+                )
+                path.write_text(header + "\n" + row + "\n", encoding="utf8")
+                with self.subTest(field=field, bad=bad), self.assertRaises(ValueError):
+                    load(path)
